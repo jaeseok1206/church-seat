@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#12141c">
+  <title>좌석배정</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app">
+    <header id="topbar">
+      <h1 id="title">좌석배정</h1>
+      <span id="count"></span>
+      <span id="conn" class="conn" title="연결 상태"><i></i><b id="conn-text">연결 중</b></span>
+    </header>
+    <div id="demo-banner" class="banner hidden">데모 모드 · Firebase 설정 전이라 이 브라우저에만 저장돼요</div>
+
+    <main>
+      <!-- 조회 -->
+      <section id="view-list" class="view">
+        <div class="map-wrap" id="map-list">
+          <div class="zoom-ctl"><button data-z="in" aria-label="확대">＋</button><button data-z="out" aria-label="축소">－</button><button data-z="fit" aria-label="전체보기">⤢</button></div>
+        </div>
+        <div class="side">
+          <div class="legend">
+            <span><i class="lg-free"></i>빈 좌석</span><span><i class="lg-booked"></i>예매됨</span><span><i class="lg-wc">♿</i>휠체어석</span>
+          </div>
+          <div id="stats" class="stats"></div>
+          <div id="hl-bar" class="hl-bar hidden"><span id="hl-text"></span><button id="hl-clear" class="ghost">강조 해제</button></div>
+          <h3 class="side-h">교회별 좌석</h3>
+          <div id="church-sum" class="church-sum"></div>
+        </div>
+      </section>
+
+      <!-- 입력 -->
+      <section id="view-input" class="view hidden">
+        <div class="map-wrap" id="map-input">
+          <div class="zoom-ctl"><button data-z="in" aria-label="확대">＋</button><button data-z="out" aria-label="축소">－</button><button data-z="fit" aria-label="전체보기">⤢</button></div>
+        </div>
+        <div class="side" id="panel">
+          <div id="sel-head" class="sel-head"></div>
+          <div id="sel-chips" class="chips"></div>
+
+          <div id="book-form" class="book-form hidden">
+            <div class="row">
+              <label class="field">교단<select id="f-denom"></select></label>
+              <label class="field" id="church-field">교회<select id="f-church"></select></label>
+            </div>
+            <div class="row hidden" id="custom-row">
+              <label class="field">교단 (선택)<input id="c-denom" maxlength="20" placeholder="예) 예장(통합)"></label>
+              <label class="field">교회명<input id="c-church" maxlength="40" placeholder="예) ○○교회"></label>
+            </div>
+            <label class="field">상세 (선택)
+              <textarea id="f-note" rows="2" maxlength="200" placeholder="특별히 기재할 내용이 있으면 적어 주세요"></textarea>
+            </label>
+          </div>
+
+          <div id="cancel-list" class="cancel-list hidden"></div>
+
+          <div class="form-actions">
+            <button type="button" id="btn-clear" class="ghost">선택 해제</button>
+            <button type="button" id="btn-action" class="primary" disabled>예매</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <nav id="tabs">
+      <button data-tab="list" class="active"><span>▦</span>조회</button>
+      <button data-tab="input"><span>✎</span>입력</button>
+    </nav>
+  </div>
+
+  <div id="sheet" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card" id="sheet-card"></div>
+  </div>
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      const hadController = !!navigator.serviceWorker.controller;
+      let reloaded = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (hadController && !reloaded) { reloaded = true; location.reload(); }
+      });
+      navigator.serviceWorker.register('sw.js');
+    }
+  </script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

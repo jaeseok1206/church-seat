@@ -1,0 +1,18 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "seats": {
+      ".read": true,
+      ".write": true,
+      "$seat": {
+        ".validate": "$seat.matches(/^[ABC]-([1-9]|1[01])-([0-9]{1,2}|W|WL|WR)$/) && newData.hasChildren(['church', 'at'])",
+        "church": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40" },
+        "denom": { ".validate": "newData.isString() && newData.val().length <= 20" },
+        "note": { ".validate": "newData.isString() && newData.val().length <= 200" },
+        "at": { ".validate": "newData.isNumber()" },
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}
