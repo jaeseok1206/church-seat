@@ -255,6 +255,11 @@ function onStatus(s) {
 
 $('#demo-banner').classList.toggle('hidden', !db.isDemo);
 renderAll();
-fetch('data/churches.json').then(r => r.json()).then(list => { churches = list; fillDenoms(); renderInput(); })
+// 교단·교회 모두 가나다순
+const ko = new Intl.Collator('ko').compare;
+fetch('data/churches.json').then(r => r.json()).then(list => {
+  churches = list.map(g => ({ denom: g.denom, churches: [...g.churches].sort(ko) })).sort((a, b) => ko(a.denom, b.denom));
+  fillDenoms(); renderInput();
+})
   .catch(() => { churches = []; fillDenoms(); });
 db.connect({ onSeats, onStatus }).catch(e => { console.error(e); onStatus('error'); toast('서버에 연결하지 못했어요', 4000); });
