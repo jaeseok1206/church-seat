@@ -1,10 +1,10 @@
-"""배포 교회 49곳(교단·교회명)을 data/churches.json 으로 만든다. 연락처 등 개인정보는 넣지 않는다.
-사용법: python3 scripts/md_to_churches.py [주소록_메모추가.md 경로]
+"""서기연 주소록 전체 교회(교단·교회명)를 data/churches.json 으로 만든다. 연락처 등 개인정보는 넣지 않는다.
+사용법: python3 scripts/md_to_churches.py [주소록 md 경로]
 """
 import json, pathlib, re, sys
 
 here = pathlib.Path(__file__).resolve().parent.parent
-src = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else here.parent / '서천군기독교연합회_교회주소록_메모추가.md'
+src = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else here.parent / '서천군기독교연합회_교회주소록.md'
 groups, cur = [], None
 for line in src.read_text(encoding='utf-8').splitlines():
     m = re.match(r'^## (.+)$', line)

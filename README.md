@@ -36,5 +36,5 @@ python3 -m http.server 8000
 - 좌석 ID: `A-5-3`(A구역 5열 3번), 휠체어석 `A-11-W`, `B-11-WL`, `B-11-WR`, `C-11-W`. 총 295석(일반 291 + 휠체어 4).
 - Firebase 경로 `/seats/{좌석ID} = { church, denom, note, at }`.
 - 배치도: `seats.js`의 `COUNTS` (현장 안내판 사진 그대로).
-- 교회 목록 `data/churches.json`: 초대장을 배포한 49개 교회(교단·교회명만). `python3 scripts/md_to_churches.py`로 주소록 md에서 다시 만든다.
+- 교회 목록 `data/churches.json`: 서기연 주소록 전체 115개 교회·11개 교단(교단·교회명만). `python3 scripts/md_to_churches.py`로 주소록 md에서 다시 만든다.
 - 아이콘: `python3 scripts/make_icons.py` (Pillow 필요)
