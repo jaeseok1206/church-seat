@@ -12,6 +12,12 @@ let highlight = null;         // 조회 탭에서 강조 중인 교회 key
 const sel = new Set();        // 입력 탭 선택 좌석
 let mode = null;              // 'book' | 'cancel' | null
 let busy = false;
+let loaded = false;           // 고른 공연의 데이터를 받았는지
+
+// ---------- 공연 시간 ----------
+const SHOW_KEY = 'church-seat:show';
+let show = db.SHOWS.some(x => x.id === localStorage.getItem(SHOW_KEY)) ? localStorage.getItem(SHOW_KEY) : db.SHOWS[0].id;
+const showLabel = s => (db.SHOWS.find(x => x.id === s) || db.SHOWS[0]).label;
 
 const churchKey = r => `${r.denom || ''}|${r.church}`;
 const churchName = r => r.denom ? `${r.church} (${r.denom})` : r.church;
@@ -67,7 +73,8 @@ function groups() {
 
 function renderAll() {
   const n = Object.keys(seats).length;
-  $('#count').textContent = `예매 ${n} / ${TOTAL}`;
+  $('#count').textContent = loaded ? `예매 ${n} / ${TOTAL}` : '불러오는 중…';
+  $('#show').disabled = busy;
   renderList();
   renderInput();
 }
@@ -82,7 +89,7 @@ function renderList() {
     return { booked: !!r, hl: mine, dim: !mine };
   });
   const n = Object.keys(seats).length;
-  $('#stats').innerHTML = `예매 <b>${n}</b>석 · 남은 좌석 <b>${TOTAL - n}</b>석 · 교회 <b>${gs.length}</b>곳`;
+  $('#stats').innerHTML = `<b>${showLabel(show)}</b> 공연 · 예매 <b>${n}</b>석 · 남은 좌석 <b>${TOTAL - n}</b>석 · 교회 <b>${gs.length}</b>곳`;
   const hg = gs.find(g => g.key === highlight);
   $('#hl-bar').classList.toggle('hidden', !hg);
   if (hg) $('#hl-text').innerHTML = `<b>${esc(hg.church)}</b> ${hg.ids.length}석 강조 중`;
@@ -123,7 +130,7 @@ $('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet') closeS
 
 // ---------- 입력: 좌석 선택 ----------
 function tapInput(id) {
-  if (busy) return;
+  if (busy || !loaded) return;
   const m = seats[id] ? 'cancel' : 'book';
   if (sel.size && mode !== m) {
     sel.clear();
@@ -141,7 +148,7 @@ function renderInput() {
   const n = ids.length;
   $('#sel-head').innerHTML = !n
     ? '<span class="muted">배치도에서 좌석을 눌러 선택하세요.<br>빈 좌석을 고르면 <b>예매</b>, 예매된 좌석을 고르면 <b>예매취소</b>를 할 수 있어요.</span>'
-    : `<b>${n}석</b> 선택 · ${mode === 'book' ? '예매할 좌석' : '취소할 좌석'}`;
+    : `<b>${showLabel(show)}</b> 공연 · <b>${n}석</b> 선택 · ${mode === 'book' ? '예매할 좌석' : '취소할 좌석'}`;
   $('#sel-chips').innerHTML = ids.map(id => `<button class="chip${mode === 'cancel' ? ' x' : ''}" data-id="${id}" title="${esc(seatLabel(id))}">${esc(seatShort(id))} ✕</button>`).join('');
   $('#book-form').classList.toggle('hidden', mode !== 'book');
   $('#cancel-list').classList.toggle('hidden', mode !== 'cancel');
@@ -201,6 +208,7 @@ $('#c-church').addEventListener('input', renderInput);
 $('#btn-action').addEventListener('click', async () => {
   const ids = sortIds(sel);
   if (!ids.length || busy) return;
+  const s = show, L = showLabel(s);
   if (mode === 'book') {
     const c = currentChurch();
     if (!c) { toast('교단과 교회를 선택해 주세요'); return; }
@@ -209,9 +217,9 @@ $('#btn-action').addEventListener('click', async () => {
     const note = $('#f-note').value.trim();
     if (note) rec.note = note;
     await run(async () => {
-      const res = await db.book(ids, rec);
+      const res = await db.book(s, ids, rec);
       if (res.ok) {
-        toast(`${c.church} ${ids.length}석 예매 완료`);
+        toast(`${L} 공연 · ${c.church} ${ids.length}석 예매 완료`);
         sel.clear(); mode = null; $('#f-note').value = '';
       } else {
         res.conflicts.forEach(id => sel.delete(id));
@@ -220,22 +228,24 @@ $('#btn-action').addEventListener('click', async () => {
       }
     });
   } else if (mode === 'cancel') {
-    if (!confirm(`${ids.length}석 예매를 취소할까요?\n${compactSeats(ids)}`)) return;
+    if (!confirm(`${L} 공연 ${ids.length}석 예매를 취소할까요?\n${compactSeats(ids)}`)) return;
     await run(async () => {
-      const res = await db.cancel(ids);
-      if (res.ok) { toast(`${ids.length - res.gone.length}석 예매취소 완료`); sel.clear(); mode = null; }
+      const res = await db.cancel(s, ids);
+      if (res.ok) { toast(`${L} 공연 · ${ids.length - res.gone.length}석 예매취소 완료`); sel.clear(); mode = null; }
       else toast('취소하지 못했어요. 다시 시도해 주세요');
     });
   }
 });
 async function run(fn) {
-  busy = true; renderInput();
+  busy = true; renderAll();
   try { await fn(); } catch (e) { console.error(e); toast('저장하지 못했어요. 인터넷 연결을 확인해 주세요', 4000); }
-  busy = false; renderInput();
+  busy = false; renderAll();
 }
 
 // ---------- 실시간 데이터 ----------
-function onSeats(next) {
+function onSeats(s, next) {
+  if (s !== show) return;     // 방금 바꾸기 전 공연의 데이터
+  loaded = true;
   seats = {};
   for (const [id, r] of Object.entries(next || {})) if (BY_ID[id] && r && r.church) seats[id] = r;
   // 다른 기기에서 바뀐 좌석은 내 선택에서 뺀다
@@ -254,7 +264,6 @@ function onStatus(s) {
 }
 
 $('#demo-banner').classList.toggle('hidden', !db.isDemo);
-renderAll();
 // 교단·교회 모두 가나다순
 const ko = new Intl.Collator('ko').compare;
 fetch('data/churches.json').then(r => r.json()).then(list => {
@@ -262,4 +271,18 @@ fetch('data/churches.json').then(r => r.json()).then(list => {
   fillDenoms(); renderInput();
 })
   .catch(() => { churches = []; fillDenoms(); });
-db.connect({ onSeats, onStatus }).catch(e => { console.error(e); onStatus('error'); toast('서버에 연결하지 못했어요', 4000); });
+// 공연 시간 콤보박스: 바꾸면 그 공연의 좌석 현황·입력으로 전환
+$('#show').innerHTML = db.SHOWS.map(x => `<option value="${x.id}">${x.label} 공연</option>`).join('');
+$('#show').value = show;
+$('#show').addEventListener('change', e => {
+  if (busy) { e.target.value = show; return; }
+  show = e.target.value;
+  localStorage.setItem(SHOW_KEY, show);
+  seats = {}; loaded = false; highlight = null; sel.clear(); mode = null;
+  closeSheet();
+  renderAll();
+  ready.then(() => db.watch(show));
+  toast(`${showLabel(show)} 공연으로 바꿨어요`);
+});
+renderAll();
+const ready = db.connect({ show, onSeats, onStatus }).catch(e => { console.error(e); onStatus('error'); toast('서버에 연결하지 못했어요', 4000); });

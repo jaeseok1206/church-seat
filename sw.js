@@ -1,6 +1,6 @@
 // 앱 셸 캐시: 네트워크 우선 + 오프라인일 때만 캐시 (room-escape 와 같은 방식).
 // 예매 데이터(Firebase)는 다른 도메인이라 여기서 다루지 않는다. 배포 시 CACHE 버전을 올릴 것.
-const CACHE = 'church-seat-v3';
+const CACHE = 'church-seat-v4';
 const ASSETS = ['./', 'index.html', 'styles.css', 'app.js', 'seats.js', 'panzoom.js', 'db.js', 'firebase-config.js',
   'data/churches.json', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png',
   'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png'];
